@@ -1,0 +1,81 @@
+================================================================
+WORKFLOW SUMMARY — Analisis Korpus Akademis Indonesia
+================================================================
+
+TUJUAN:
+  Membangun dua korpus (50 linguistik + 50 pendidikan) dari
+  artikel akademis berbahasa Indonesia, lalu menganalisis
+  frekuensi kata "bisa" dan "dapat" beserta statistik
+  deskriptif dan inferensial.
+
+================================================================
+LANGKAH-LANGKAH
+================================================================
+
+LANGKAH 1 — Pengumpulan Artikel
+────────────────────────────────
+  Script  : scripts/scrape_articles.py
+  Input   : Daftar URL jurnal OA Indonesia (hardcoded)
+  Output  : data/corpus_linguistik/ling_001.txt … ling_050.txt
+            data/corpus_pendidikan/edu_001.txt  … edu_050.txt
+            hasil/statistik/articles_metadata.json
+  
+  Proses:
+    1. Mengakses arsip jurnal OJS (Open Journal Systems)
+    2. Mengambil daftar issue → daftar artikel
+    3. Mengunduh PDF setiap artikel
+    4. Mengekstrak teks dari PDF (PyMuPDF)
+    5. Filter bahasa Indonesia (deteksi kata umum)
+    6. Menyimpan teks bersih sebagai .txt
+    7. Menyimpan metadata (judul, URL, jurnal) ke JSON
+
+LANGKAH 2 — Unduh PDF Asli (Opsional)
+──────────────────────────────────────
+  Script  : scripts/download_pdfs.py
+  Input   : hasil/statistik/articles_metadata.json
+  Output  : data/pdf_linguistik/ling_001.pdf … ling_050.pdf
+            data/pdf_pendidikan/edu_001.pdf  … edu_050.pdf
+
+  Proses:
+    1. Membaca metadata artikel
+    2. Mengakses halaman artikel → cari link PDF
+    3. Mengunduh dan menyimpan PDF asli
+
+LANGKAH 3 — Analisis & Visualisasi
+───────────────────────────────────
+  Script  : scripts/analysis.py
+  Input   : data/corpus_linguistik/*.txt
+            data/corpus_pendidikan/*.txt
+  Output  : hasil/statistik/analysis_results.json
+            hasil/visualisasi/01_total_frequency.png
+            hasil/visualisasi/02_mean_moe_raw.png
+            hasil/visualisasi/03_mean_moe_normalised.png
+            hasil/visualisasi/04_boxplot.png
+            hasil/visualisasi/05_scatter_bisa_vs_dapat.png
+            hasil/visualisasi/06_forest_plot_ci.png
+
+  Proses:
+    1. Memuat 100 file teks
+    2. Menghitung frekuensi "bisa" & "dapat" (regex \b...\b)
+    3. Menghitung statistik per korpus:
+       - Mean, SD (sample), SE, MoE (z=1.96), 95% CI
+       - Raw count & normalised per 1.000 kata
+    4. Membandingkan CI antar korpus (overlap check)
+    5. Menghasilkan 6 visualisasi (matplotlib)
+    6. Menyimpan semua hasil ke JSON
+
+================================================================
+DEPENDENSI
+================================================================
+
+  pip install requests beautifulsoup4 lxml PyMuPDF matplotlib numpy
+
+================================================================
+PERINTAH LENGKAP
+================================================================
+
+  python scripts/scrape_articles.py       # Langkah 1
+  python scripts/download_pdfs.py         # Langkah 2 (opsional)
+  python scripts/analysis.py              # Langkah 3
+
+================================================================
