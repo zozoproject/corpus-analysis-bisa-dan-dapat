@@ -53,7 +53,6 @@ data/pdf_pendidikan/*.pdf
 # ========================================
 hasil/statistik/*.json
 hasil/visualisasi/*.png
-laporan_hasil_analisis.html
 
 # ========================================
 # Git & System

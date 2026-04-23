@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Laporan Analisis Korpus — Frekuensi "bisa" dan "dapat"</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --emerald: #10b981;
+        --red: #ef4444;
+        --indigo: #6366f1;
+        --amber: #f59e0b;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Inter", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.7;
+        padding: 2rem;
+        max-width: 1000px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.3rem;
+        background: linear-gradient(135deg, var(--accent), var(--emerald));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      h1 + .subtitle {
+        color: var(--muted);
+        margin-bottom: 2rem;
+      }
+
+      h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--accent);
+        margin: 2.5rem 0 1rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 1px solid var(--border);
+      }
+      h3 {
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin: 1.5rem 0 0.6rem;
+      }
+
+      p {
+        margin-bottom: 0.8rem;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        padding: 0.55rem 0.8rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        background: var(--bg);
+        font-weight: 600;
+        color: var(--accent);
+        position: sticky;
+        top: 0;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      tr:hover td {
+        background: rgba(56, 189, 248, 0.06);
+      }
+
+      .highlight {
+        color: var(--emerald);
+        font-weight: 600;
+      }
+      .highlight-red {
+        color: var(--red);
+        font-weight: 600;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        font-weight: 600;
+      }
+      .badge-yes {
+        background: rgba(16, 185, 129, 0.15);
+        color: var(--emerald);
+      }
+      .badge-no {
+        background: rgba(239, 68, 68, 0.15);
+        color: var(--red);
+      }
+
+      .chart-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+      .chart-grid img {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+      }
+      .chart-caption {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-top: 0.4rem;
+      }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      .stat-card {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1rem 1.2rem;
+        text-align: center;
+      }
+      .stat-card .value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .stat-card .label {
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-top: 0.3rem;
+      }
+      .val-emerald {
+        color: var(--emerald);
+      }
+      .val-red {
+        color: var(--red);
+      }
+      .val-indigo {
+        color: var(--indigo);
+      }
+      .val-amber {
+        color: var(--amber);
+      }
+
+      .note {
+        background: rgba(56, 189, 248, 0.08);
+        border-left: 3px solid var(--accent);
+        padding: 0.8rem 1.2rem;
+        border-radius: 0 8px 8px 0;
+        margin: 1rem 0;
+        font-size: 0.9rem;
+      }
+
+      .tree {
+        font-family: "Cascadia Code", "Fira Code", monospace;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      .tree b {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      footer {
+        margin-top: 3rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--border);
+        font-size: 0.82rem;
+        color: var(--muted);
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Laporan Analisis Korpus</h1>
+    <p class="subtitle">
+      Frekuensi Kata "bisa" dan "dapat" dalam 100 Artikel Akademis Indonesia
+    </p>
+
+    <!-- ============================================ -->
+    <h2>1. Ringkasan Data</h2>
+
+    <div class="summary-grid">
+      <div class="stat-card">
+        <div class="value val-indigo">100</div>
+        <div class="label">Total Artikel</div>
+      </div>
+      <div class="stat-card">
+        <div class="value val-amber">471.002</div>
+        <div class="label">Total Kata</div>
+      </div>
+      <div class="stat-card">
+        <div class="value val-emerald">174</div>
+        <div class="label">Total "bisa"</div>
+      </div>
+      <div class="stat-card">
+        <div class="value val-red">1.275</div>
+        <div class="label">Total "dapat"</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Aspek</th>
+            <th>Linguistik</th>
+            <th>Pendidikan</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Jumlah teks</td>
+            <td>50</td>
+            <td>50</td>
+          </tr>
+          <tr>
+            <td>Total kata</td>
+            <td>275.351</td>
+            <td>195.651</td>
+          </tr>
+          <tr>
+            <td>Total "bisa"</td>
+            <td class="highlight">99</td>
+            <td class="highlight">75</td>
+          </tr>
+          <tr>
+            <td>Total "dapat"</td>
+            <td class="highlight-red">588</td>
+            <td class="highlight-red">687</td>
+          </tr>
+          <tr>
+            <td>Jurnal sumber</td>
+            <td>Pena Literasi, Bahastra, Diksi, Pujangga</td>
+            <td>Basicedu, Didaktik, JPGSD, JPPB, JPN</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ============================================ -->
+    <h2>2. Visualisasi</h2>
+
+    <div class="chart-grid">
+      <div class="card">
+        <h3>2.1 Total Frekuensi per Korpus</h3>
+        <img
+          src="hasil/visualisasi/01_total_frequency.png"
+          alt="Total frekuensi bisa vs dapat"
+        />
+        <p class="chart-caption">
+          Kata "dapat" mendominasi di kedua korpus —
+          <strong>6× lebih sering</strong> dari "bisa" (linguistik) dan
+          <strong>9× lebih sering</strong> (pendidikan).
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>2.2 Mean ± Margin of Error (Raw Count)</h3>
+        <img src="hasil/visualisasi/02_mean_moe_raw.png" alt="Mean ± MoE raw" />
+        <p class="chart-caption">
+          Error bars menunjukkan 95% CI. Dengan n=50, estimasi mean cukup
+          presisi.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>2.3 Mean ± Margin of Error (Normalised per 1.000 kata)</h3>
+        <img
+          src="hasil/visualisasi/03_mean_moe_normalised.png"
+          alt="Mean ± MoE normalised"
+        />
+        <p class="chart-caption">
+          Setelah normalisasi, pendidikan menggunakan "dapat" lebih intensif
+          (<strong>3,62 vs 2,46</strong> per 1.000 kata).
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>2.4 Distribusi (Box Plot)</h3>
+        <img src="hasil/visualisasi/04_boxplot.png" alt="Box plot distribusi" />
+        <p class="chart-caption">
+          ◆ = mean, garis putih = median. Linguistik memiliki outlier tinggi.
+          "Bisa" sangat right-skewed.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>2.5 Scatter Plot: "bisa" vs "dapat"</h3>
+        <img
+          src="hasil/visualisasi/05_scatter_bisa_vs_dapat.png"
+          alt="Scatter bisa vs dapat"
+        />
+        <p class="chart-caption">
+          Tidak ada korelasi jelas. Sebagian besar teks memiliki "bisa" rendah
+          (0–3).
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>2.6 Forest Plot — 95% Confidence Interval</h3>
+        <img
+          src="hasil/visualisasi/06_forest_plot_ci.png"
+          alt="Forest plot CI"
+        />
+        <p class="chart-caption">
+          Semua CI overlap → tidak ada perbedaan signifikan antar korpus pada
+          level 95%.
+        </p>
+      </div>
+    </div>
+
+    <!-- ============================================ -->
+    <h2>3. Statistik Lengkap (n = 50)</h2>
+
+    <div class="card">
+      <h3>3.1 Raw Count</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Statistik</th>
+            <th>Ling "bisa"</th>
+            <th>Ling "dapat"</th>
+            <th>Edu "bisa"</th>
+            <th>Edu "dapat"</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mean</td>
+            <td>1,98</td>
+            <td>11,76</td>
+            <td>1,50</td>
+            <td>13,74</td>
+          </tr>
+          <tr>
+            <td>SD</td>
+            <td>3,73</td>
+            <td>18,05</td>
+            <td>2,18</td>
+            <td>10,82</td>
+          </tr>
+          <tr>
+            <td>SE</td>
+            <td>0,53</td>
+            <td>2,55</td>
+            <td>0,31</td>
+            <td>1,53</td>
+          </tr>
+          <tr>
+            <td>MoE</td>
+            <td>1,03</td>
+            <td>5,00</td>
+            <td>0,60</td>
+            <td>3,00</td>
+          </tr>
+          <tr>
+            <td>95% CI</td>
+            <td>[0,95 ; 3,01]</td>
+            <td>[6,76 ; 16,76]</td>
+            <td>[0,90 ; 2,10]</td>
+            <td>[10,74 ; 16,74]</td>
+          </tr>
+          <tr>
+            <td>CI Width</td>
+            <td>2,07</td>
+            <td>10,01</td>
+            <td>1,21</td>
+            <td>6,00</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>3.2 Normalised (per 1.000 kata)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Statistik</th>
+            <th>Ling "bisa"</th>
+            <th>Ling "dapat"</th>
+            <th>Edu "bisa"</th>
+            <th>Edu "dapat"</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mean</td>
+            <td>0,46</td>
+            <td>2,46</td>
+            <td>0,36</td>
+            <td>3,62</td>
+          </tr>
+          <tr>
+            <td>SD</td>
+            <td>0,80</td>
+            <td>3,15</td>
+            <td>0,44</td>
+            <td>2,72</td>
+          </tr>
+          <tr>
+            <td>SE</td>
+            <td>0,11</td>
+            <td>0,45</td>
+            <td>0,06</td>
+            <td>0,38</td>
+          </tr>
+          <tr>
+            <td>MoE</td>
+            <td>0,22</td>
+            <td>0,87</td>
+            <td>0,12</td>
+            <td>0,75</td>
+          </tr>
+          <tr>
+            <td>95% CI</td>
+            <td>[0,23 ; 0,68]</td>
+            <td>[1,58 ; 3,33]</td>
+            <td>[0,24 ; 0,49]</td>
+            <td>[2,86 ; 4,37]</td>
+          </tr>
+          <tr>
+            <td>CI Width</td>
+            <td>0,44</td>
+            <td>1,75</td>
+            <td>0,24</td>
+            <td>1,51</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>3.3 Perbandingan CI</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Kata</th>
+            <th>CI Linguistik</th>
+            <th>CI Pendidikan</th>
+            <th>Overlap?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>"bisa" (raw)</td>
+            <td>[0,95 ; 3,01]</td>
+            <td>[0,90 ; 2,10]</td>
+            <td><span class="badge badge-yes">Ya</span></td>
+          </tr>
+          <tr>
+            <td>"dapat" (raw)</td>
+            <td>[6,76 ; 16,76]</td>
+            <td>[10,74 ; 16,74]</td>
+            <td><span class="badge badge-yes">Ya</span></td>
+          </tr>
+          <tr>
+            <td>"bisa" (norm)</td>
+            <td>[0,23 ; 0,68]</td>
+            <td>[0,24 ; 0,49]</td>
+            <td><span class="badge badge-yes">Ya</span></td>
+          </tr>
+          <tr>
+            <td>"dapat" (norm)</td>
+            <td>[1,58 ; 3,33]</td>
+            <td>[2,86 ; 4,37]</td>
+            <td><span class="badge badge-yes">Ya</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ============================================ -->
+    <h2>4. Interpretasi</h2>
+
+    <div class="card">
+      <h3>a) "Dapat" jauh mendominasi "bisa"</h3>
+      <p>
+        Dalam kedua korpus, kata
+        <strong>"dapat" digunakan 6–9× lebih sering</strong> dari "bisa". Ini
+        mencerminkan register bahasa akademis Indonesia yang formal — "dapat"
+        dianggap lebih formal dan ilmiah, sementara "bisa" lebih
+        informal/percakapan.
+      </p>
+
+      <h3>b) Pendidikan menggunakan "dapat" lebih intensif</h3>
+      <p>
+        Setelah normalisasi per 1.000 kata:
+        <strong>Pendidikan = 3,62</strong> vs
+        <strong>Linguistik = 2,46</strong>. Teks pendidikan lebih sering
+        menggunakan frasa seperti <em>"siswa dapat…"</em>,
+        <em>"dapat meningkatkan…"</em>.
+      </p>
+
+      <h3>c) Penggunaan "bisa" serupa di kedua bidang</h3>
+      <p>
+        Mean "bisa" hampir sama (Ling: 0,46 vs Edu: 0,36 per 1.000 kata), CI
+        sangat overlap.
+        <strong>Tidak ada perbedaan signifikan</strong> penggunaan kata informal
+        "bisa" antar bidang.
+      </p>
+
+      <h3>d) Variasi tinggi di Linguistik</h3>
+      <p>
+        SD "dapat" (raw) di linguistik sangat tinggi (18,05 vs 10,82 di
+        pendidikan) karena beberapa teks menggunakan "dapat" sangat sering
+        (outlier hingga 90+).
+      </p>
+    </div>
+
+    <div class="card">
+      <h3>e) Kecukupan Ukuran Korpus</h3>
+      <div class="note">
+        Dengan <strong>n = 50</strong>, CI jauh lebih sempit dibanding n = 5:
+        <br />• n=5: CI width "dapat" (edu) = 17,56 → sangat tidak presisi
+        <br />• n=50: CI width "dapat" (edu) = 6,00 →
+        <strong>↓ 66% lebih presisi</strong> <br /><br />
+        Ukuran 50 teks memenuhi Central Limit Theorem (n ≥ 30) sehingga
+        distribusi sampling mean mendekati normal.
+      </div>
+    </div>
+
+    <!-- ============================================ -->
+    <h2>5. Struktur Proyek</h2>
+
+    <div class="card">
+      <pre class="tree">
+latihan corpus/
+├── <b>README.md</b>                     — Dokumentasi proyek
+├── <b>workflow_summary.txt</b>          — Ringkasan alur kerja
+├── <b>laporan_hasil_analisis.html</b>   — Laporan ini
+│
+├── scripts/
+│   ├── <b>scrape_articles.py</b>        — Pengumpulan 100 artikel
+│   ├── <b>download_pdfs.py</b>          — Unduh PDF asli
+│   └── <b>analysis.py</b>               — Analisis & visualisasi
+│
+├── data/
+│   ├── corpus_linguistik/        — 50 teks linguistik (.txt)
+│   ├── corpus_pendidikan/        — 50 teks pendidikan (.txt)
+│   ├── pdf_linguistik/           — 50 PDF asli linguistik
+│   └── pdf_pendidikan/           — 50 PDF asli pendidikan
+│
+├── hasil/
+│   ├── statistik/                — JSON data statistik
+│   └── visualisasi/              — 6 grafik PNG
+│
+└── docs/
+    └── Task.docx.pdf             — Soal tugas asli
+  </pre
+      >
+    </div>
+
+    <footer>
+      Dibuat secara otomatis · 100 artikel dari jurnal open access terakreditasi
+      Indonesia
+    </footer>
+  </body>
+</html>
